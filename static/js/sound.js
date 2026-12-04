@@ -71,6 +71,48 @@ const Sound = (() => {
       o.start(t); o.stop(t + 0.1);
     },
 
+    // 버튼 '뽁'
+    pop() {
+      if (!enabled) return;
+      const c = ac(), t = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(300, t);
+      o.frequency.exponentialRampToValueAtTime(900, t + 0.07);
+      g.gain.setValueAtTime(0.2, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + 0.12);
+    },
+
+    // 카운트다운 '삑'
+    beep(freq = 660, dur = 0.2) {
+      if (!enabled) return;
+      const c = ac(), t = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = "square";
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    },
+
+    // 오류 '부-부'
+    buzz() {
+      if (!enabled) return;
+      const c = ac(), t = c.currentTime;
+      [0, 0.16].forEach(s => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = "sawtooth";
+        o.frequency.value = 140;
+        g.gain.setValueAtTime(0.1, t + s);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + s + 0.13);
+        o.connect(g).connect(c.destination);
+        o.start(t + s); o.stop(t + s + 0.15);
+      });
+    },
+
     // 드럼롤
     drumroll(seconds = 1.2) {
       if (!enabled) return;

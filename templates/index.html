@@ -4,17 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>사다리타기</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪜</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <canvas id="confetti"></canvas>
+  <div class="floaters" aria-hidden="true"><span style="left:3%;--s:22px;--d:11s;--delay:-0s">⭐</span><span style="left:11%;--s:29px;--d:16s;--delay:-3s">🎈</span><span style="left:20%;--s:36px;--d:12s;--delay:-6s">✨</span><span style="left:28%;--s:43px;--d:17s;--delay:-9s">🎉</span><span style="left:36%;--s:28px;--d:13s;--delay:-12s">🍀</span><span style="left:44%;--s:35px;--d:18s;--delay:-2s">💎</span><span style="left:53%;--s:42px;--d:14s;--delay:-5s">🎁</span><span style="left:61%;--s:27px;--d:19s;--delay:-8s">⭐</span><span style="left:69%;--s:34px;--d:15s;--delay:-11s">🎈</span><span style="left:78%;--s:41px;--d:11s;--delay:-1s">✨</span><span style="left:86%;--s:26px;--d:16s;--delay:-4s">🍬</span><span style="left:94%;--s:33px;--d:12s;--delay:-7s">🎵</span></div>
+  <div class="countdown hidden" id="countdown" aria-hidden="true"></div>
 
   <main class="wrap">
     <header class="hero">
-      <h1>🪜 사다리타기</h1>
-      <p>인원수를 정하고, 이름과 결과를 입력한 뒤 사다리를 타 보세요!</p>
+      <h1 aria-label="사다리타기"><span class="ch" style="--i:0">🪜</span><span class="ch" style="--i:1">사</span><span class="ch" style="--i:2">다</span><span class="ch" style="--i:3">리</span><span class="ch" style="--i:4">타</span><span class="ch" style="--i:5">기</span><span class="ch" style="--i:6">!</span></h1>
+      <p>인원 정하고 → 이름 쓰고 → 사다리 타자! 🎲</p>
     </header>
 
     <!-- STEP 1: 인원수 -->
@@ -24,7 +27,7 @@
         <button class="round" id="minus" aria-label="인원 줄이기">−</button>
         <input type="number" id="count" value="4" min="{{ min_players }}" max="{{ max_players }}">
         <button class="round" id="plus" aria-label="인원 늘리기">+</button>
-        <span class="hint">{{ min_players }}~{{ max_players }}명</span>
+        <span class="hint">{{ min_players }}~{{ max_players }}명까지 함께해요</span>
       </div>
     </section>
 
@@ -44,14 +47,14 @@
       </div>
       <p class="hint">결과 위치는 사다리 아래에 <b>무작위로 섞여 숨겨집니다.</b></p>
       <div class="row gap">
-        <button class="primary" id="startBtn">사다리 만들기 ▶</button>
+        <button class="primary" id="startBtn">🚀 사다리 만들기!</button>
       </div>
       <p class="error" id="error"></p>
     </section>
 
     <!-- STEP 3: 사다리 -->
     <section class="card hidden" id="step3">
-      <h2><span class="badge">4</span> 이름을 눌러 사다리를 타세요</h2>
+      <h2><span class="badge">4</span> 캐릭터를 눌러 출발! 🏁</h2>
       <div class="board">
         <div class="labels top" id="topLabels"></div>
         <canvas id="ladder"></canvas>
