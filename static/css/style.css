@@ -19,17 +19,29 @@ body {
   font-family: "Noto Sans KR", system-ui, sans-serif;
   color: var(--ink);
   min-height: 100vh;
-  background: linear-gradient(135deg, #7b2ff7, #f107a3 55%, #ff9a3c);
-  background-size: 300% 300%;
-  animation: bgMove 14s ease infinite;
+  background:
+    radial-gradient(circle, rgba(255,255,255,.35) 1.5px, transparent 2px) 0 0/28px 28px,
+    linear-gradient(180deg, #3fb6f0 0%, #7fd3fa 45%, #c4ecff 80%, #e9f8ff 100%);
+  background-attachment: fixed;
   overflow-x: hidden;
 }
-@keyframes bgMove { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+/* 흘러가는 구름 */
+.clouds { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.cloud {
+  position: absolute; left: -260px; width: 200px; height: 60px; background: #fff; border-radius: 60px;
+  opacity: .85; animation: drift var(--d, 60s) linear infinite; animation-delay: var(--delay, 0s);
+  top: var(--top, 10%); scale: var(--sc, 1);
+}
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+.cloud::before { width: 90px; height: 90px; top: -45px; left: 30px; }
+.cloud::after { width: 110px; height: 110px; top: -60px; left: 85px; }
+@keyframes drift { to { transform: translateX(calc(100vw + 520px)); } }
 
 /* 떠다니는 장식 */
 .floaters { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .floaters span {
-  position: absolute; bottom: -60px; font-size: var(--s, 28px); opacity: .55;
+  position: absolute; bottom: -60px; font-size: var(--s, 28px); opacity: .45;
   animation: floatUp var(--d, 14s) linear infinite; animation-delay: var(--delay, 0s);
 }
 @keyframes floatUp {
@@ -52,7 +64,7 @@ body {
 @keyframes wave { 0%,60%,100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-14px) rotate(-6deg); } }
 .hero p {
   display: inline-block; margin: 12px 0 0; padding: 6px 16px; border-radius: 999px;
-  background: rgba(255,255,255,.2); color: #fff; font-weight: 700; backdrop-filter: blur(4px);
+  background: #fff; color: var(--ink); font-weight: 700; border: 3px solid var(--outline); box-shadow: 0 4px 0 var(--outline);
 }
 
 /* 카드 */
@@ -240,7 +252,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* 팝업 */
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 60; }
-.modal { position: fixed; inset: 0; background: rgba(20, 8, 50, .65); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.modal { position: fixed; inset: 0; background: rgba(10, 30, 60, .6); display: grid; place-items: center; z-index: 50; padding: 16px; }
 .modal-box {
   position: relative; isolation: isolate; overflow: hidden;
   background: #fff; border-radius: 28px; padding: 36px 26px 24px; text-align: center;
