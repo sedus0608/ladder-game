@@ -69,31 +69,44 @@ def index():
 def create_ladder():
     data = request.get_json(silent=True) or {}
     names = [str(n).strip()[:12] for n in data.get("names", [])]
-    prize = (str(data.get("prize", "")).strip() or "당첨")[:12]
+    filler = (str(data.get("filler", "")).strip() or "꽝")[:12]
 
     n = len(names)
     if not (MIN_PLAYERS <= n <= MAX_PLAYERS):
         return jsonify(error=f"참여 인원은 {MIN_PLAYERS}~{MAX_PLAYERS}명이어야 합니다."), 400
     if any(not x for x in names):
         return jsonify(error="이름을 모두 입력해 주세요."), 400
-    try:
-        winners = int(data.get("winners", 1))
-    except (TypeError, ValueError):
-        winners = 1
-    if not (1 <= winners < n):
-        return jsonify(error=f"당첨 인원은 1~{n - 1}명이어야 합니다."), 400
 
-    # 결과(도착지)는 사용자가 정하지 않고 서버가 무작위로 배치
-    slots = [True] * winners + [False] * (n - winners)
+    # 사용자가 적은 결과 항목 [{label, count}, ...]
+    items = []
+    for it in data.get("prizes", []):
+        if not isinstance(it, dict):
+            continue
+        label = str(it.get("label", "")).strip()[:12]
+        try:
+            count = int(it.get("count", 1))
+        except (TypeError, ValueError):
+            count = 0
+        if label and count > 0:
+            items.append((label, count))
+    total = sum(c for _, c in items)
+    if not items:
+        return jsonify(error="결과 항목을 1개 이상 입력해 주세요."), 400
+    if total > n:
+        return jsonify(error=f"결과 개수 합계({total})가 참여 인원({n})보다 많습니다."), 400
+
+    # 결과 목록을 만들고, 남는 칸은 filler(기본 '꽝')로 채운 뒤 무작위로 섞는다
+    slots = [(label, True) for label, c in items for _ in range(c)]
+    slots += [(filler, False)] * (n - total)
     random.shuffle(slots)
-    results = [prize if win else "꽝" for win in slots]
+    results = [label for label, _ in slots]
 
     rungs = generate_rungs(n)
     mapping = []
     for i, name in enumerate(names):
         end, path = trace_path(i, rungs)
         mapping.append({"start": i, "name": name, "end": end, "result": results[end],
-                        "win": slots[end], "path": path})
+                        "win": slots[end][1], "path": path})
 
     return jsonify(rows=ROWS, cols=n, rungs=rungs, names=names, results=results, mapping=mapping)
 

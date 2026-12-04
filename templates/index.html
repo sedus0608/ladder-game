@@ -33,21 +33,16 @@
       <h2><span class="badge">2</span> 참여자 이름 입력</h2>
       <div id="inputs" class="inputs"></div>
 
-      <h2 class="sub"><span class="badge">3</span> 당첨 설정</h2>
-      <div class="prize-box">
-        <label>당첨 인원
-          <span class="row">
-            <button class="round sm" id="wMinus" aria-label="당첨 인원 줄이기">−</button>
-            <input type="number" id="winners" value="1" min="1">
-            <button class="round sm" id="wPlus" aria-label="당첨 인원 늘리기">+</button>
-            <span class="hint">명</span>
-          </span>
-        </label>
-        <label>당첨 이름 <span class="hint">(예: 커피 쏘기, 청소 당번)</span>
-          <input type="text" id="prize" maxlength="12" value="당첨 🎁">
-        </label>
+      <h2 class="sub"><span class="badge">3</span> 결과 항목 설정</h2>
+      <p class="hint">사다리 아래에 숨길 결과를 적고 개수를 정하세요. (예: 커피 쏘기 1개, 청소 당번 2개)</p>
+      <div id="prizes" class="prizes"></div>
+      <button class="ghost add" id="addPrize">＋ 결과 항목 추가</button>
+      <div class="filler">
+        <label for="filler">남는 칸</label>
+        <input type="text" id="filler" maxlength="12" value="꽝">
+        <span class="hint" id="prizeStatus"></span>
       </div>
-      <p class="hint">당첨·꽝 위치는 사다리 아래에 <b>무작위로 숨겨져</b> 배치됩니다.</p>
+      <p class="hint">결과 위치는 사다리 아래에 <b>무작위로 섞여 숨겨집니다.</b></p>
       <div class="row gap">
         <button class="primary" id="startBtn">사다리 만들기 ▶</button>
       </div>

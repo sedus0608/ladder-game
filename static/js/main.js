@@ -26,18 +26,47 @@
       row.querySelector(".name").value = old[i] ?? "";
       box.appendChild(row);
     }
-    clampWinners();
+    updatePrizeStatus();
   }
 
-  const winnersInput = $("winners");
-  function clampWinners() {
-    const max = (+countInput.value || MIN) - 1;
-    winnersInput.max = max;
-    winnersInput.value = Math.min(max, Math.max(1, parseInt(winnersInput.value, 10) || 1));
+  /* ---------- 결과 항목 (이름 + 개수) ---------- */
+  const prizeBox = $("prizes");
+  function addPrize(label = "", count = 1) {
+    const row = document.createElement("div");
+    row.className = "prize-row";
+    row.innerHTML = `
+      <input type="text" class="p-label" maxlength="12" placeholder="예: 커피 쏘기">
+      <button class="round sm p-minus" aria-label="개수 줄이기">−</button>
+      <span class="p-count">${count}</span><span class="unit">개</span>
+      <button class="round sm p-plus" aria-label="개수 늘리기">+</button>
+      <button class="del" aria-label="항목 삭제">✕</button>`;
+    row.querySelector(".p-label").value = label;
+    row.querySelector(".p-minus").onclick = () => setCount(row, -1);
+    row.querySelector(".p-plus").onclick = () => setCount(row, +1);
+    row.querySelector(".del").onclick = () => { row.remove(); updatePrizeStatus(); };
+    prizeBox.appendChild(row);
+    updatePrizeStatus();
   }
-  $("wMinus").onclick = () => { winnersInput.value = +winnersInput.value - 1; clampWinners(); };
-  $("wPlus").onclick = () => { winnersInput.value = +winnersInput.value + 1; clampWinners(); };
-  winnersInput.addEventListener("change", clampWinners);
+  function setCount(row, d) {
+    const el = row.querySelector(".p-count");
+    const others = totalPrizes() - +el.textContent;
+    const max = (+countInput.value) - others;
+    el.textContent = Math.max(1, Math.min(max, +el.textContent + d));
+    updatePrizeStatus();
+  }
+  function totalPrizes() {
+    return [...prizeBox.querySelectorAll(".p-count")].reduce((s, e) => s + +e.textContent, 0);
+  }
+  function updatePrizeStatus() {
+    const n = +countInput.value, t = totalPrizes();
+    const st = $("prizeStatus");
+    st.classList.toggle("bad", t > n);
+    st.textContent = t > n ? `결과가 ${t - n}개 많아요! (인원 ${n}명)`
+      : t === n ? `결과 ${t}개 = 인원 ${n}명 (남는 칸 없음)`
+      : `→ 나머지 ${n - t}칸에 들어갑니다`;
+  }
+  $("addPrize").onclick = () => { addPrize(); prizeBox.lastElementChild.querySelector(".p-label").focus(); };
+  addPrize("당첨 🎁", 1);
 
   $("minus").onclick = () => { countInput.value = +countInput.value - 1; buildInputs(); };
   $("plus").onclick = () => { countInput.value = +countInput.value + 1; buildInputs(); };
@@ -45,13 +74,15 @@
 
   async function requestLadder() {
     $("error").textContent = "";
-    clampWinners();
     const names = [...document.querySelectorAll(".name")].map((i, k) => i.value.trim() || `참여자${k + 1}`);
     if (new Set(names).size !== names.length) { $("error").textContent = "이름이 중복되었습니다."; return; }
+    const prizes = [...prizeBox.querySelectorAll(".prize-row")]
+      .map(r => ({ label: r.querySelector(".p-label").value.trim(), count: +r.querySelector(".p-count").textContent }));
+    if (prizes.some(p => !p.label)) { $("error").textContent = "비어 있는 결과 항목이 있어요. 적거나 ✕로 지워 주세요."; return; }
     try {
       const res = await fetch("/api/ladder", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ names, winners: +winnersInput.value, prize: $("prize").value }),
+        body: JSON.stringify({ names, prizes, filler: $("filler").value }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "오류가 발생했습니다.");
@@ -247,10 +278,9 @@
 
   function showAll() {
     const sorted = [...ladder.mapping].sort((a, b) => b.win - a.win || a.start - b.start);
-    const winners = sorted.filter(m => m.win).map(m => esc(m.name)).join(", ");
     const rows = sorted
       .map(m => `<li class="${m.win ? "win" : ""}"><span>${m.win ? "🏅 " : ""}${esc(m.name)}</span><span>${esc(m.result)}</span></li>`).join("");
-    celebrate(`<p class="winners-line">${winners}</p><ul class="result-list">${rows}</ul>`, "🏆 최종 당첨자 🏆");
+    celebrate(`<ul class="result-list">${rows}</ul>`, "🏆 최종 결과 🏆");
   }
 
   /* ---------------- 팝업 + 팡파레 ---------------- */
