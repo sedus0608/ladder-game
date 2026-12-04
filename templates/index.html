@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>사다리타기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <main class="wrap">
+    <header class="hero">
+      <h1>🪜 사다리타기</h1>
+      <p>인원수를 정하고, 이름과 결과를 입력한 뒤 사다리를 타 보세요!</p>
+    </header>
+
+    <!-- STEP 1: 인원수 -->
+    <section class="card" id="step1">
+      <h2><span class="badge">1</span> 참여 인원</h2>
+      <div class="row">
+        <button class="round" id="minus" aria-label="인원 줄이기">−</button>
+        <input type="number" id="count" value="4" min="{{ min_players }}" max="{{ max_players }}">
+        <button class="round" id="plus" aria-label="인원 늘리기">+</button>
+        <span class="hint">{{ min_players }}~{{ max_players }}명</span>
+      </div>
+    </section>
+
+    <!-- STEP 2: 이름 / 결과 -->
+    <section class="card" id="step2">
+      <h2><span class="badge">2</span> 이름과 결과 입력</h2>
+      <div class="grid-head"><span>참여자 이름</span><span>결과(도착지)</span></div>
+      <div id="inputs" class="inputs"></div>
+      <div class="row gap">
+        <button class="ghost" id="shuffleResults">결과 섞기</button>
+        <button class="primary" id="startBtn">사다리 만들기 ▶</button>
+      </div>
+      <p class="error" id="error"></p>
+    </section>
+
+    <!-- STEP 3: 사다리 -->
+    <section class="card hidden" id="step3">
+      <h2><span class="badge">3</span> 이름을 눌러 사다리를 타세요</h2>
+      <div class="board">
+        <div class="labels top" id="topLabels"></div>
+        <canvas id="ladder"></canvas>
+        <div class="labels bottom" id="bottomLabels"></div>
+      </div>
+      <div class="row gap center">
+        <button class="ghost" id="resetBtn">↺ 처음으로</button>
+        <button class="ghost" id="remakeBtn">🔀 사다리 다시 만들기</button>
+        <button class="primary" id="allBtn">🎯 전체 결과 보기</button>
+      </div>
+      <label class="sound"><input type="checkbox" id="soundOn" checked> 효과음 켜기</label>
+    </section>
+  </main>
+
+  <!-- 결과 팝업 -->
+  <div class="modal hidden" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="burst" aria-hidden="true"></div>
+      <svg class="trumpet left" viewBox="0 0 120 60" aria-hidden="true">
+        <path d="M5 26h50l40-20v48L55 34H5z" fill="#f7b928" stroke="#a86b00" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="20" y="18" width="6" height="10" rx="2" fill="#a86b00"/><rect x="32" y="18" width="6" height="10" rx="2" fill="#a86b00"/>
+        <path d="M60 36l18 18" stroke="#e8453c" stroke-width="5"/><path d="M60 36l10 22h18z" fill="#e8453c"/>
+      </svg>
+      <svg class="trumpet right" viewBox="0 0 120 60" aria-hidden="true">
+        <path d="M5 26h50l40-20v48L55 34H5z" fill="#f7b928" stroke="#a86b00" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="20" y="18" width="6" height="10" rx="2" fill="#a86b00"/><rect x="32" y="18" width="6" height="10" rx="2" fill="#a86b00"/>
+        <path d="M60 36l18 18" stroke="#3b82f6" stroke-width="5"/><path d="M60 36l10 22h18z" fill="#3b82f6"/>
+      </svg>
+      <div class="emoji">🎉</div>
+      <h3 id="modalTitle">최종 결과</h3>
+      <div id="modalBody"></div>
+      <button class="primary" id="closeModal">확인</button>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/sound.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/confetti.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
