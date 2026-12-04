@@ -15,53 +15,43 @@
     let n = Math.min(MAX, Math.max(MIN, parseInt(countInput.value, 10) || MIN));
     countInput.value = n;
     const box = $("inputs");
-    const old = [...box.querySelectorAll(".input-row")].map(r => [
-      r.querySelector(".name").value, r.querySelector(".result").value]);
+    const old = [...box.querySelectorAll(".name")].map(i => i.value);
     box.innerHTML = "";
     for (let i = 0; i < n; i++) {
       const row = document.createElement("div");
       row.className = "input-row";
-      const name = old[i]?.[0] ?? "";
-      const result = old[i]?.[1] ?? (i === 0 ? "당첨 🎁" : "꽝");
       row.innerHTML = `
         <span class="num">${i + 1}</span>
-        <input type="text" class="name" maxlength="12" placeholder="참여자 ${i + 1}">
-        <input type="text" class="result" maxlength="12" placeholder="결과 ${i + 1}">`;
-      row.querySelector(".name").value = name;
-      row.querySelector(".result").value = result;
+        <input type="text" class="name" maxlength="12" placeholder="참여자 ${i + 1}">`;
+      row.querySelector(".name").value = old[i] ?? "";
       box.appendChild(row);
     }
+    clampWinners();
   }
+
+  const winnersInput = $("winners");
+  function clampWinners() {
+    const max = (+countInput.value || MIN) - 1;
+    winnersInput.max = max;
+    winnersInput.value = Math.min(max, Math.max(1, parseInt(winnersInput.value, 10) || 1));
+  }
+  $("wMinus").onclick = () => { winnersInput.value = +winnersInput.value - 1; clampWinners(); };
+  $("wPlus").onclick = () => { winnersInput.value = +winnersInput.value + 1; clampWinners(); };
+  winnersInput.addEventListener("change", clampWinners);
 
   $("minus").onclick = () => { countInput.value = +countInput.value - 1; buildInputs(); };
   $("plus").onclick = () => { countInput.value = +countInput.value + 1; buildInputs(); };
   countInput.addEventListener("change", buildInputs);
 
-  $("shuffleResults").onclick = () => {
-    const inputs = [...document.querySelectorAll(".result")];
-    const vals = inputs.map(i => i.value);
-    for (let i = vals.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [vals[i], vals[j]] = [vals[j], vals[i]];
-    }
-    inputs.forEach((inp, i) => (inp.value = vals[i]));
-  };
-
-  function collect() {
-    const names = [...document.querySelectorAll(".name")].map((i, k) => i.value.trim() || `참여자${k + 1}`);
-    const results = [...document.querySelectorAll(".result")].map(i => i.value.trim());
-    return { names, results };
-  }
-
   async function requestLadder() {
     $("error").textContent = "";
-    const { names, results } = collect();
-    if (results.some(r => !r)) { $("error").textContent = "결과 칸을 모두 입력해 주세요."; return; }
+    clampWinners();
+    const names = [...document.querySelectorAll(".name")].map((i, k) => i.value.trim() || `참여자${k + 1}`);
     if (new Set(names).size !== names.length) { $("error").textContent = "이름이 중복되었습니다."; return; }
     try {
       const res = await fetch("/api/ladder", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ names, results }),
+        body: JSON.stringify({ names, winners: +winnersInput.value, prize: $("prize").value }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "오류가 발생했습니다.");
@@ -121,11 +111,10 @@
       chip.onclick = () => playOne(i);
       top.appendChild(chip);
     });
-    ladder.results.forEach((r) => {
+    ladder.results.forEach(() => {
       const chip = document.createElement("div");
       chip.className = "chip";
-      chip.textContent = r;
-      chip.title = r;
+      chip.textContent = "?";
       bottom.appendChild(chip);
     });
     positionLabels();
@@ -223,7 +212,9 @@
     done.add(start);
     $("topLabels").children[start].classList.add("done");
     const chip = $("bottomLabels").children[m.end];
-    chip.style.setProperty("--c", COLORS[start % COLORS.length]);
+    chip.style.setProperty("--c", m.win ? "#ff5a5f" : "#9b93ad");
+    chip.textContent = m.result;
+    chip.title = m.result;
     chip.classList.add("revealed");
   }
 
@@ -236,7 +227,8 @@
     busy = false;
     const m = ladder.mapping[start];
     if (done.size === ladder.cols) showAll();
-    else celebrate(`<p class="result-big">${esc(m.name)} 님의 결과는<b>${esc(m.result)}</b></p>`, "결과 발표!");
+    else celebrate(`<p class="result-big${m.win ? "" : " lose"}">${esc(m.name)} 님의 결과는<b>${esc(m.result)}</b></p>`,
+                   m.win ? "축하합니다!" : "결과 발표!");
   }
 
   async function playAll() {
@@ -254,9 +246,11 @@
   $("allBtn").onclick = playAll;
 
   function showAll() {
-    const rows = [...ladder.mapping].sort((a, b) => a.start - b.start)
-      .map(m => `<li><span>${esc(m.name)}</span><span>➜ ${esc(m.result)}</span></li>`).join("");
-    celebrate(`<ul class="result-list">${rows}</ul>`, "🏆 최종 결과 🏆");
+    const sorted = [...ladder.mapping].sort((a, b) => b.win - a.win || a.start - b.start);
+    const winners = sorted.filter(m => m.win).map(m => esc(m.name)).join(", ");
+    const rows = sorted
+      .map(m => `<li class="${m.win ? "win" : ""}"><span>${m.win ? "🏅 " : ""}${esc(m.name)}</span><span>${esc(m.result)}</span></li>`).join("");
+    celebrate(`<p class="winners-line">${winners}</p><ul class="result-list">${rows}</ul>`, "🏆 최종 당첨자 🏆");
   }
 
   /* ---------------- 팝업 + 팡파레 ---------------- */

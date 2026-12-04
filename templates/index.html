@@ -30,11 +30,25 @@
 
     <!-- STEP 2: 이름 / 결과 -->
     <section class="card" id="step2">
-      <h2><span class="badge">2</span> 이름과 결과 입력</h2>
-      <div class="grid-head"><span>참여자 이름</span><span>결과(도착지)</span></div>
+      <h2><span class="badge">2</span> 참여자 이름 입력</h2>
       <div id="inputs" class="inputs"></div>
+
+      <h2 class="sub"><span class="badge">3</span> 당첨 설정</h2>
+      <div class="prize-box">
+        <label>당첨 인원
+          <span class="row">
+            <button class="round sm" id="wMinus" aria-label="당첨 인원 줄이기">−</button>
+            <input type="number" id="winners" value="1" min="1">
+            <button class="round sm" id="wPlus" aria-label="당첨 인원 늘리기">+</button>
+            <span class="hint">명</span>
+          </span>
+        </label>
+        <label>당첨 이름 <span class="hint">(예: 커피 쏘기, 청소 당번)</span>
+          <input type="text" id="prize" maxlength="12" value="당첨 🎁">
+        </label>
+      </div>
+      <p class="hint">당첨·꽝 위치는 사다리 아래에 <b>무작위로 숨겨져</b> 배치됩니다.</p>
       <div class="row gap">
-        <button class="ghost" id="shuffleResults">결과 섞기</button>
         <button class="primary" id="startBtn">사다리 만들기 ▶</button>
       </div>
       <p class="error" id="error"></p>
@@ -42,7 +56,7 @@
 
     <!-- STEP 3: 사다리 -->
     <section class="card hidden" id="step3">
-      <h2><span class="badge">3</span> 이름을 눌러 사다리를 타세요</h2>
+      <h2><span class="badge">4</span> 이름을 눌러 사다리를 타세요</h2>
       <div class="board">
         <div class="labels top" id="topLabels"></div>
         <canvas id="ladder"></canvas>

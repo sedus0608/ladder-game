@@ -51,10 +51,17 @@ button:active { transform: translateY(2px); }
 .ghost { background: #fff1dc; color: var(--ink); font-weight: 700; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 
-.grid-head, .input-row { display: grid; grid-template-columns: 28px 1fr 1fr; gap: 10px; align-items: center; }
-.grid-head { grid-template-columns: 28px 1fr 1fr; color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
-.grid-head::before { content: ""; }
-.inputs { display: grid; gap: 8px; }
+.input-row { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: center; }
+.inputs { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.card h2.sub { margin-top: 26px; }
+.prize-box { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: flex-end; }
+.prize-box label { display: grid; gap: 6px; font-weight: 700; }
+.prize-box #prize { width: 220px; max-width: 100%; }
+#winners { width: 64px; text-align: center; font-weight: 700; }
+.round.sm { width: 36px; height: 36px; font-size: 1.1rem; }
+.result-big.lose b { color: var(--muted); }
+.winners-line { font-family: "Jua", sans-serif; font-size: 1.5rem; color: var(--primary); margin: 0 0 12px; }
+.result-list li.win { background: #ffe9a8 !important; }
 .input-row .num { color: var(--muted); font-weight: 700; text-align: center; }
 .error { color: #d6336c; min-height: 1.2em; margin: 10px 0 0; font-weight: 700; }
 
@@ -70,7 +77,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .labels.top .chip { background: var(--c, #ddd); color: #fff; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.18); }
 .labels.top .chip:hover { filter: brightness(1.08); }
 .labels.top .chip.done { opacity: .55; cursor: default; }
-.labels.bottom .chip { background: #2b2140; color: #2b2140; transition: background .3s, color .3s; }
+.labels.bottom .chip { background: #2b2140; color: #fff; min-width: 40px; transition: background .3s, color .3s; }
 .labels.bottom .chip.revealed { background: var(--c, #ffb400); color: #fff; }
 .sound { display: block; text-align: center; color: var(--muted); font-size: .9rem; margin-top: 12px; }
 

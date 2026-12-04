@@ -69,21 +69,31 @@ def index():
 def create_ladder():
     data = request.get_json(silent=True) or {}
     names = [str(n).strip()[:12] for n in data.get("names", [])]
-    results = [str(r).strip()[:12] for r in data.get("results", [])]
+    prize = (str(data.get("prize", "")).strip() or "당첨")[:12]
 
     n = len(names)
     if not (MIN_PLAYERS <= n <= MAX_PLAYERS):
         return jsonify(error=f"참여 인원은 {MIN_PLAYERS}~{MAX_PLAYERS}명이어야 합니다."), 400
-    if len(results) != n:
-        return jsonify(error="이름과 결과의 개수가 같아야 합니다."), 400
-    if any(not x for x in names + results):
-        return jsonify(error="빈 칸이 있습니다. 모두 입력해 주세요."), 400
+    if any(not x for x in names):
+        return jsonify(error="이름을 모두 입력해 주세요."), 400
+    try:
+        winners = int(data.get("winners", 1))
+    except (TypeError, ValueError):
+        winners = 1
+    if not (1 <= winners < n):
+        return jsonify(error=f"당첨 인원은 1~{n - 1}명이어야 합니다."), 400
+
+    # 결과(도착지)는 사용자가 정하지 않고 서버가 무작위로 배치
+    slots = [True] * winners + [False] * (n - winners)
+    random.shuffle(slots)
+    results = [prize if win else "꽝" for win in slots]
 
     rungs = generate_rungs(n)
     mapping = []
     for i, name in enumerate(names):
         end, path = trace_path(i, rungs)
-        mapping.append({"start": i, "name": name, "end": end, "result": results[end], "path": path})
+        mapping.append({"start": i, "name": name, "end": end, "result": results[end],
+                        "win": slots[end], "path": path})
 
     return jsonify(rows=ROWS, cols=n, rungs=rungs, names=names, results=results, mapping=mapping)
 
