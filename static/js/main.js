@@ -30,6 +30,7 @@
     const old = [...box.querySelectorAll(".name")].map(i => i.value);
     const prevCount = old.length;
     if (prevCount === n) return updatePrizeStatus(); // 인원 변화 없으면 다시 만들지 않음 (입력 중 포커스 유지)
+    buildResultInputs(n);
     box.innerHTML = "";
     for (let i = 0; i < n; i++) {
       const row = document.createElement("div");
@@ -45,7 +46,48 @@
     updatePrizeStatus();
   }
 
-  /* ---------- 결과 항목 (이름 + 개수) ---------- */
+  /* ---------- 결과 정하기: 모드 전환 ---------- */
+  let mode = "prize";
+  document.querySelectorAll(".mode-tab").forEach(tab => {
+    tab.onclick = () => {
+      mode = tab.dataset.mode;
+      document.querySelectorAll(".mode-tab").forEach(t => {
+        t.classList.toggle("active", t === tab);
+        t.setAttribute("aria-selected", t === tab);
+      });
+      $("panel-prize").classList.toggle("hidden", mode !== "prize");
+      $("panel-list").classList.toggle("hidden", mode !== "list");
+      bump($(`panel-${mode}`), "mode-panel");
+      showError("");
+    };
+  });
+
+  /* ---------- 모드 2: 결과 모두 직접 쓰기 ---------- */
+  function buildResultInputs(n) {
+    const box = $("resultInputs");
+    const old = [...box.querySelectorAll(".r-label")].map(i => i.value);
+    box.innerHTML = "";
+    for (let i = 0; i < n; i++) {
+      const row = document.createElement("div");
+      row.className = "input-row";
+      if (i < old.length) row.style.animation = "none";
+      row.innerHTML = `
+        <span class="num rnum">${i + 1}</span>
+        <input type="text" class="r-label" maxlength="12" placeholder="결과 ${i + 1}">`;
+      row.querySelector(".r-label").value = old[i] ?? "";
+      row.querySelector(".r-label").addEventListener("input", updateListStatus);
+      box.appendChild(row);
+    }
+    updateListStatus();
+  }
+  function updateListStatus() {
+    const all = [...document.querySelectorAll(".r-label")];
+    const filled = all.filter(i => i.value.trim()).length;
+    $("listStatus").textContent = filled === all.length
+      ? `✅ ${all.length}칸 모두 입력 완료!` : `${filled} / ${all.length}칸 입력됨 · 순서는 무작위로 섞여요`;
+  }
+
+  /* ---------- 모드 1: 당첨 항목 (이름 + 개수) ---------- */
   const prizeBox = $("prizes");
   function addPrize(label = "", count = 1) {
     const row = document.createElement("div");
@@ -81,10 +123,17 @@
     const n = +countInput.value, t = totalPrizes();
     const st = $("prizeStatus");
     if (t > n) bump(st, "bad"); else st.classList.remove("bad");
-    st.textContent = t > n ? `결과가 ${t - n}개 많아요! (인원 ${n}명)`
-      : t === n ? `결과 ${t}개 = 인원 ${n}명 (남는 칸 없음)`
-      : `→ 나머지 ${n - t}칸에 들어갑니다`;
+    st.textContent = t > n ? `당첨이 ${t - n}개 많아요! (인원 ${n}명)`
+      : t === n ? `당첨 ${t}개 = 인원 ${n}명 (나머지 칸 없음)`
+      : `당첨 ${t}칸 외 나머지 ${n - t}칸에 들어갈 문구`;
+    $("filler").disabled = t >= n;
   }
+  $("fillerQuick").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    $("filler").value = b.textContent;
+    bump($("filler"));
+  });
   $("addPrize").onclick = () => { addPrize(); prizeBox.lastElementChild.querySelector(".p-label").focus(); };
   addPrize("당첨 🎁", 1);
 
@@ -102,13 +151,26 @@
     showError("");
     const names = [...document.querySelectorAll(".name")].map((i, k) => i.value.trim() || `참여자${k + 1}`);
     if (new Set(names).size !== names.length) return showError("이름이 중복되었어요!");
-    const prizes = [...prizeBox.querySelectorAll(".prize-row:not(.out)")]
-      .map(r => ({ label: r.querySelector(".p-label").value.trim(), count: +r.querySelector(".p-count").textContent }));
-    if (prizes.some(p => !p.label)) return showError("비어 있는 결과 항목이 있어요. 적거나 ✕로 지워 주세요.");
+    let payload;
+    if (mode === "list") {
+      const results = [...document.querySelectorAll(".r-label")].map(i => i.value.trim());
+      const empty = results.findIndex(r => !r);
+      if (empty >= 0) {
+        document.querySelectorAll(".r-label")[empty].focus();
+        return showError(`결과 ${empty + 1}번 칸이 비어 있어요!`);
+      }
+      payload = { names, mode: "list", results };
+    } else {
+      const prizes = [...prizeBox.querySelectorAll(".prize-row:not(.out)")]
+        .map(r => ({ label: r.querySelector(".p-label").value.trim(), count: +r.querySelector(".p-count").textContent }));
+      if (!prizes.length) return showError("당첨 항목을 1개 이상 추가해 주세요.");
+      if (prizes.some(p => !p.label)) return showError("비어 있는 당첨 항목이 있어요. 적거나 ✕로 지워 주세요.");
+      payload = { names, mode: "prize", prizes, filler: $("filler").value };
+    }
     try {
       const res = await fetch("/api/ladder", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ names, prizes, filler: $("filler").value }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "오류가 발생했습니다.");
@@ -341,7 +403,7 @@
     top.classList.remove("running");
     top.classList.add("done");
     const chip = $("bottomLabels").children[m.end];
-    chip.style.setProperty("--c", m.win ? "#ff4d6d" : "#a79dbf");
+    chip.style.setProperty("--c", m.win === true ? "#ff4d6d" : m.win === false ? "#a79dbf" : COLORS[start % COLORS.length]);
     chip.textContent = m.result;
     chip.title = m.result;
     chip.classList.add("revealed");
@@ -357,8 +419,8 @@
     busy = false;
     const m = ladder.mapping[start];
     if (done.size === ladder.cols) return showAll();
-    celebrate(`<p class="result-big${m.win ? "" : " lose"}">${ANIMALS[start % ANIMALS.length]} ${esc(m.name)} 님의 결과는<b>${esc(m.result)}</b></p>`,
-              m.win ? "축하합니다!" : "결과 발표!", m.win ? "🎉" : "😜");
+    celebrate(`<p class="result-big${m.win === false ? " lose" : ""}">${ANIMALS[start % ANIMALS.length]} ${esc(m.name)} 님의 결과는<b>${esc(m.result)}</b></p>`,
+              m.win === true ? "축하합니다!" : "결과 발표!", m.win === false ? "😜" : "🎉");
   }
 
   async function playAll() {
@@ -377,9 +439,9 @@
   $("allBtn").onclick = playAll;
 
   function showAll() {
-    const sorted = [...ladder.mapping].sort((a, b) => b.win - a.win || a.start - b.start);
+    const sorted = [...ladder.mapping].sort((a, b) => (b.win === true) - (a.win === true) || a.start - b.start);
     const rows = sorted.map((m, i) =>
-      `<li class="${m.win ? "win" : ""}" style="--i:${i}"><span>${m.win ? "🏅" : ANIMALS[m.start % ANIMALS.length]} ${esc(m.name)}</span><span>${esc(m.result)}</span></li>`).join("");
+      `<li class="${m.win === true ? "win" : ""}" style="--i:${i}"><span>${m.win === true ? "🏅" : ANIMALS[m.start % ANIMALS.length]} ${esc(m.name)}</span><span>${esc(m.result)}</span></li>`).join("");
     celebrate(`<ul class="result-list">${rows}</ul>`, "🏆 최종 결과 🏆", "🥳");
   }
 

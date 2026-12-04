@@ -77,27 +77,36 @@ def create_ladder():
     if any(not x for x in names):
         return jsonify(error="이름을 모두 입력해 주세요."), 400
 
-    # 사용자가 적은 결과 항목 [{label, count}, ...]
-    items = []
-    for it in data.get("prizes", []):
-        if not isinstance(it, dict):
-            continue
-        label = str(it.get("label", "")).strip()[:12]
-        try:
-            count = int(it.get("count", 1))
-        except (TypeError, ValueError):
-            count = 0
-        if label and count > 0:
-            items.append((label, count))
-    total = sum(c for _, c in items)
-    if not items:
-        return jsonify(error="결과 항목을 1개 이상 입력해 주세요."), 400
-    if total > n:
-        return jsonify(error=f"결과 개수 합계({total})가 참여 인원({n})보다 많습니다."), 400
+    if data.get("mode") == "list":
+        # [모드 2] 결과를 인원수만큼 모두 직접 입력 → 당첨/꽝 구분 없음
+        labels = [str(r).strip()[:12] for r in data.get("results", [])]
+        if len(labels) != n:
+            return jsonify(error="결과 칸 수가 참여 인원과 같아야 합니다."), 400
+        if any(not x for x in labels):
+            return jsonify(error="결과 칸을 모두 입력해 주세요."), 400
+        slots = [(label, None) for label in labels]
+    else:
+        # [모드 1] 당첨 항목(이름+개수) + 남는 칸 문구(기본 '꽝')
+        items = []
+        for it in data.get("prizes", []):
+            if not isinstance(it, dict):
+                continue
+            label = str(it.get("label", "")).strip()[:12]
+            try:
+                count = int(it.get("count", 1))
+            except (TypeError, ValueError):
+                count = 0
+            if label and count > 0:
+                items.append((label, count))
+        total = sum(c for _, c in items)
+        if not items:
+            return jsonify(error="당첨 항목을 1개 이상 입력해 주세요."), 400
+        if total > n:
+            return jsonify(error=f"당첨 개수 합계({total})가 참여 인원({n})보다 많습니다."), 400
+        slots = [(label, True) for label, c in items for _ in range(c)]
+        slots += [(filler, False)] * (n - total)
 
-    # 결과 목록을 만들고, 남는 칸은 filler(기본 '꽝')로 채운 뒤 무작위로 섞는다
-    slots = [(label, True) for label, c in items for _ in range(c)]
-    slots += [(filler, False)] * (n - total)
+    # 결과 위치는 무작위로 섞는다
     random.shuffle(slots)
     results = [label for label, _ in slots]
 

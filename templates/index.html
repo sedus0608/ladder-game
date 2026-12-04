@@ -36,15 +36,36 @@
       <h2><span class="badge">2</span> 참여자 이름 입력</h2>
       <div id="inputs" class="inputs"></div>
 
-      <h2 class="sub"><span class="badge">3</span> 결과 항목 설정</h2>
-      <p class="hint">사다리 아래에 숨길 결과를 적고 개수를 정하세요. (예: 커피 쏘기 1개, 청소 당번 2개)</p>
-      <div id="prizes" class="prizes"></div>
-      <button class="ghost add" id="addPrize">＋ 결과 항목 추가</button>
-      <div class="filler">
-        <label for="filler">남는 칸</label>
-        <input type="text" id="filler" maxlength="12" value="꽝">
-        <span class="hint" id="prizeStatus"></span>
+      <h2 class="sub"><span class="badge">3</span> 결과 정하기</h2>
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" role="tab" aria-selected="true" data-mode="prize">
+          <span class="ico">🎁</span><b>당첨 + 나머지</b><small>당첨만 적고, 나머지 칸은 한 번에</small>
+        </button>
+        <button class="mode-tab" role="tab" aria-selected="false" data-mode="list">
+          <span class="ico">📝</span><b>결과 모두 직접 쓰기</b><small>칸마다 다른 결과를 하나씩</small>
+        </button>
       </div>
+
+      <!-- 모드 1: 당첨 + 나머지 -->
+      <div class="mode-panel" id="panel-prize">
+        <p class="panel-label">🎯 당첨 항목 <span class="hint">(예: 커피 쏘기 1개, 청소 당번 2개)</span></p>
+        <div id="prizes" class="prizes"></div>
+        <button class="ghost add" id="addPrize">＋ 당첨 항목 추가</button>
+        <div class="filler">
+          <p class="panel-label">🧺 나머지 칸 <span class="hint" id="prizeStatus"></span></p>
+          <input type="text" id="filler" maxlength="12" value="꽝" placeholder="예: 꽝, 통과, 면제">
+          <div class="quick" id="fillerQuick">
+            <button type="button">꽝</button><button type="button">통과</button><button type="button">면제</button><button type="button">다음 기회에</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 모드 2: 결과 모두 직접 쓰기 -->
+      <div class="mode-panel hidden" id="panel-list">
+        <p class="panel-label">📝 결과 <span class="hint" id="listStatus"></span></p>
+        <div id="resultInputs" class="inputs results"></div>
+      </div>
+
       <p class="hint">결과 위치는 사다리 아래에 <b>무작위로 섞여 숨겨집니다.</b></p>
       <div class="row gap">
         <button class="primary" id="startBtn">🚀 사다리 만들기!</button>
